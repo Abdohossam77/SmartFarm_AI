@@ -1,0 +1,10 @@
+{
+  "name": "SmartFarm AI",
+  "short_name": "SmartFarm",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f8f5",
+  "theme_color": "#176b45",
+  "description": "Smart agriculture management prototype",
+  "icons": []
+}

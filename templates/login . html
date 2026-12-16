@@ -1,0 +1,38 @@
+!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>تسجيل الدخول - SmartFarm AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main class="container">
+        <section class="panel">
+            <h2>🌱 تسجيل الدخول</h2>
+
+            {% with messages = get_flashed_messages() %}
+                {% for message in messages %}
+                    <p class="result">{{ message }}</p>
+                {% endfor %}
+            {% endwith %}
+
+            <form method="POST">
+                <label>البريد الإلكتروني
+                    <input type="email" name="email" required>
+                </label>
+
+                <label>كلمة المرور
+                    <input type="password" name="password" required>
+                </label>
+
+                <button type="submit">دخول</button>
+            </form>
+
+            <p>ليس لديك حساب؟
+                <a href="/register">إنشاء حساب جديد</a>
+            </p>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,702 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartFarm AI | لوحة التحكم</title>
+
+<style>
+*{box-sizing:border-box;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;background:#f3f7f2;color:#24352a;direction:rtl;text-align:right}
+header{background:#176b3a;color:white;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#d9f3df}
+.logout{width:auto;background:white;color:#176b3a;padding:11px 20px;border-radius:9px;font-weight:bold}
+.container{max-width:1200px;margin:30px auto;padding:0 18px}
+.welcome{background:linear-gradient(120deg,#176b3a,#31985a);color:white;padding:30px;border-radius:16px;margin-bottom:25px}
+.welcome h2{margin-top:0}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+.card{background:white;padding:23px;border-radius:14px;box-shadow:0 3px 14px #0000000c}
+.card h3{color:#176b3a;margin-top:0}
+label{display:block;margin:13px 0 7px;font-weight:bold}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d5dfd6;border-radius:8px;background:white;font-size:15px;color:#24352a}
+select{cursor:pointer}
+textarea{resize:vertical;min-height:90px}
+button{width:100%;margin-top:15px;padding:12px;background:#20834a;color:white;border:none;border-radius:8px;cursor:pointer;font-size:16px;font-weight:bold}
+button:hover{background:#176b3a}
+button:disabled{opacity:.65;cursor:wait}
+.result{margin-top:18px;padding:15px;background:#edf7ef;border-radius:10px;line-height:2;display:none;overflow-wrap:anywhere}
+.result h4{color:#176b3a;margin:8px 0}
+.crop-item{background:white;border:1px solid #dce9dd;border-right:4px solid #20834a;border-radius:9px;padding:13px;margin:12px 0}
+.crop-item h4{margin:0 0 8px;font-size:17px}
+.crop-item p{margin:5px 0;font-size:14px}
+.score{display:inline-block;background:#e0f3e5;color:#176b3a;padding:3px 9px;border-radius:6px;font-weight:bold;font-size:13px}
+.notice{background:#fff7df;border-right:4px solid #e6a329;padding:12px;margin-top:14px;border-radius:7px;font-size:13px;line-height:1.9}
+.error{background:#fff0f0;color:#a32626;border-right:4px solid #d43b3b;padding:12px;border-radius:7px}
+.muted{color:#68766b;font-size:13px;line-height:1.8}
+.step-panel{display:none;margin-top:12px;padding-top:8px;border-top:1px solid #e4ece5}
+.step-panel.active{display:block}
+.step-actions{display:flex;gap:9px}
+.step-actions button{flex:1}
+.secondary{background:#e7efe8;color:#176b3a}
+.analysis-list{padding-right:22px}
+.analysis-list li{margin:7px 0}
+.variety-list{padding-right:22px;margin:8px 0}
+.variety-list li{margin:5px 0}
+footer{text-align:center;padding:25px;color:#6b796e}
+.loading{color:#68766b;font-size:13px;margin-top:7px}
+@media(max-width:600px){header{padding:18px}.welcome{padding:20px}.card{padding:17px}.grid {
+    grid-template-columns: 1fr;
+}}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h1>🌱 SmartFarm AI</h1>
+        <p>نظام الزراعة الذكية وإدارة المزارع</p>
+    </div>
+
+    <form action="{{ url_for('logout') }}" method="POST">
+        <button type="submit" class="logout">تسجيل الخروج ↩️</button>
+    </form>
+</header>
+
+<main class="container">
+
+<section class="welcome">
+    <h2>مرحباً بك في SmartFarm AI 🌿</h2>
+    <p>منصتك الذكية لمساعدتك في إدارة مزرعتك واختيار المحاصيل المناسبة وتقدير احتياجات الري.</p>
+</section>
+
+<div class="grid">
+
+<!-- تحليل التربة -->
+<section class="card">
+    <h3>🧪 تحليل التربة المبدئي</h3>
+    <p class="muted">اختر نوع التربة ثم أدخل البيانات المتاحة لديك. قيم pH وEC اختيارية.</p>
+
+    <div id="soilStep1" class="step-panel active">
+        <label for="analysisSoil">الخطوة 1: نوع التربة</label>
+        <select id="analysisSoil">
+            <option value="">-- اختر نوع التربة --</option>
+            <option value="clay">التربة الطينية</option>
+            <option value="sandy">التربة الرملية</option>
+            <option value="loam">التربة الطميية</option>
+            <option value="calcareous">التربة الجيرية</option>
+            <option value="saline">التربة الملحية</option>
+            <option value="silty">التربة السلتية</option>
+        </select>
+        <button type="button" onclick="goToSoilStep(2)">التالي</button>
+    </div>
+
+    <div id="soilStep2" class="step-panel">
+        <label for="soilPh">الخطوة 2: درجة الحموضة pH - اختيارية</label>
+        <input type="number" id="soilPh" min="0" max="14" step="0.1" placeholder="مثال: 7.2">
+
+        <label for="soilEc">نسبة الملوحة EC بوحدة dS/m - اختيارية</label>
+        <input type="number" id="soilEc" min="0" max="100" step="0.1" placeholder="مثال: 2.5">
+
+        <p class="muted">استخدم القيم الموجودة في تقرير المعمل، وتأكد من طريقة قياس EC.</p>
+
+        <div class="step-actions">
+            <button type="button" class="secondary" onclick="goToSoilStep(1)">السابق</button>
+            <button type="button" onclick="goToSoilStep(3)">التالي</button>
+        </div>
+    </div>
+
+    <div id="soilStep3" class="step-panel">
+        <label for="soilDrainage">الخطوة 3: حالة صرف المياه</label>
+        <select id="soilDrainage">
+            <option value="">-- اختر حالة الصرف --</option>
+            <option value="good">جيد</option>
+            <option value="medium">متوسط</option>
+            <option value="poor">ضعيف</option>
+        </select>
+
+        <label for="soilLocation">المنطقة - اختيارية</label>
+        <input type="text" id="soilLocation" maxlength="150" placeholder="مثال: دمنهور - البحيرة">
+
+        <div class="step-actions">
+            <button type="button" class="secondary" onclick="goToSoilStep(2)">السابق</button>
+            <button type="button" id="analyzeSoilButton" onclick="analyzeSoil()">🔍 حلّل التربة</button>
+        </div>
+    </div>
+
+    <div class="result" id="soilAnalysisResult"></div>
+</section>
+
+<!-- المساعد الزراعي -->
+<section class="card">
+    <h3>🤖 المساعد الزراعي الذكي</h3>
+    <p>اكتب سؤالك للحصول على إرشادات زراعية.</p>
+
+    <textarea id="question" placeholder="اكتب سؤالك الزراعي هنا..."></textarea>
+    <button type="button" onclick="askAssistant()">اسأل المساعد</button>
+    <div class="result" id="assistantResult"></div>
+</section>
+
+<!-- اقتراح المحاصيل -->
+<section class="card">
+    <h3>🌾 اقتراح المحاصيل وأصنافها</h3>
+
+    <label for="country">الدولة</label>
+    <select id="country">
+        <option value="">جاري تحميل الدول...</option>
+    </select>
+    <p class="muted" id="countryStatus"></p>
+
+    <label for="subdivision">المحافظة / الولاية / الإقليم</label>
+    <select id="subdivision" disabled>
+        <option value="">اختر الدولة أولاً</option>
+    </select>
+    <p class="muted" id="subdivisionStatus">يمكنك إدخال المنطقة يدويًا إذا لم تظهر في القائمة.</p>
+
+    <label for="region">المدينة / المنطقة</label>
+    <input type="text" id="region" maxlength="150" placeholder="مثال: دمنهور">
+
+    <label for="soil">نوع التربة</label>
+    <select id="soil">
+        <option value="clay">التربة الطينية</option>
+        <option value="sandy">التربة الرملية</option>
+        <option value="loam">التربة الطميية</option>
+        <option value="calcareous">التربة الجيرية</option>
+        <option value="saline">التربة الملحية</option>
+        <option value="silty">التربة السلتية</option>
+    </select>
+
+    <label for="season">الموسم الزراعي</label>
+    <select id="season">
+        <option value="winter">الموسم الشتوي</option>
+        <option value="summer">الموسم الصيفي</option>
+    </select>
+
+    <label for="waterType">نوع مياه الري</label>
+    <select id="waterType">
+        <option value="fresh">مياه عذبة</option>
+        <option value="slightly_saline">مياه قليلة الملوحة</option>
+        <option value="moderately_saline">مياه متوسطة الملوحة</option>
+        <option value="saline">مياه مالحة</option>
+        <option value="treated">مياه معالجة</option>
+        <option value="rainwater">مياه أمطار</option>
+    </select>
+
+    <label for="water">مستوى توفر المياه</label>
+    <select id="water">
+        <option value="low">مياه قليلة</option>
+        <option value="medium" selected>مياه متوسطة</option>
+        <option value="high">مياه وفيرة</option>
+    </select>
+
+    <button type="button" id="recommendButton" onclick="recommendCrops()">🌱 اقترح المحاصيل والأصناف</button>
+    <div class="result" id="recommendResult"></div>
+
+    <div class="notice">
+        تنبيه: اقتراح الأصناف مبدئي، ويجب التأكد من تسجيل الصنف وملاءمته للمناخ والتربة والمياه لدى الجهات الزراعية الرسمية في بلدك.
+    </div>
+</section>
+
+<!-- حساب الري -->
+<section class="card">
+    <h3>💧 حساب احتياجات الري</h3>
+
+    <label for="area">مساحة الأرض بالفدان</label>
+    <input type="number" id="area" min="0.01" step="any" placeholder="مثال: 5">
+
+    <label for="waterMm">كمية المياه بالمليمتر</label>
+    <input type="number" id="waterMm" min="0" step="any" placeholder="مثال: 10">
+
+    <button type="button" onclick="calculateIrrigation()">احسب كمية المياه</button>
+    <div class="result" id="irrigationResult"></div>
+</section>
+
+</div>
+</main>
+
+<footer>SmartFarm AI © 2026 | نظام الزراعة الذكية</footer>
+
+<script>
+
+// إرسال الطلبات إلى Flask
+async function sendRequest(url, data) {
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(data)
+    });
+
+    let result;
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error("استجابة غير مفهومة من الخادم. راجع تشغيل Flask.");
+    }
+
+    if (!response.ok) {
+        throw new Error(result.error || "حدث خطأ أثناء تنفيذ الطلب");
+    }
+
+    return result;
+}
+
+// عرض النتائج كنص آمن
+function showResult(id, message) {
+    const element = document.getElementById(id);
+    element.style.display = "block";
+    element.className = "result";
+    element.textContent = message;
+}
+
+function showError(id, message) {
+    const element = document.getElementById(id);
+    element.style.display = "block";
+    element.className = "result error";
+    element.textContent = message;
+}
+
+function addTextLine(parent, text) {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text ?? "";
+    parent.appendChild(paragraph);
+}
+
+function goToSoilStep(step) {
+    if (step === 2 && !document.getElementById("analysisSoil").value) {
+        alert("اختر نوع التربة أولاً.");
+        return;
+    }
+
+    document.querySelectorAll(".step-panel").forEach(panel => {
+        panel.classList.remove("active");
+    });
+
+    document.getElementById("soilStep" + step).classList.add("active");
+}
+
+// تحميل الدول
+async function loadCountries() {
+    const countrySelect = document.getElementById("country");
+    const status = document.getElementById("countryStatus");
+
+    try {
+        const response = await fetch("/api/countries");
+
+        if (!response.ok) {
+            throw new Error("تعذر تحميل قائمة الدول.");
+        }
+
+        const data = await response.json();
+
+        const countries = Array.isArray(data) ? data : (data.countries || []);
+
+        countrySelect.replaceChildren();
+
+        const firstOption = document.createElement("option");
+        firstOption.value = "";
+        firstOption.textContent = "-- اختر الدولة --";
+        countrySelect.appendChild(firstOption);
+
+        countries.forEach(country => {
+            const code = country.code || country.alpha_2 || country.country_code;
+            const name = country.name || country.country;
+
+            if (!code || !name) return;
+
+            const option = document.createElement("option");
+            option.value = code;
+            option.textContent = name;
+            countrySelect.appendChild(option);
+        });
+
+        status.textContent = countries.length
+            ? "تم تحميل قائمة الدول."
+            : "لم يتم العثور على دول.";
+
+    } catch (error) {
+        countrySelect.innerHTML = '<option value="">تعذر تحميل الدول</option>';
+        status.textContent = error.message;
+    }
+}
+
+// تحميل المحافظات أو التقسيمات الإدارية للدولة
+async function loadSubdivisions(countryCode) {
+    const select = document.getElementById("subdivision");
+    const status = document.getElementById("subdivisionStatus");
+
+    select.replaceChildren();
+    select.disabled = true;
+
+    const firstOption = document.createElement("option");
+    firstOption.value = "";
+    firstOption.textContent = countryCode
+        ? "جاري تحميل التقسيمات..."
+        : "اختر الدولة أولاً";
+
+    select.appendChild(firstOption);
+
+    if (!countryCode) {
+        status.textContent = "اختر الدولة أولاً.";
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            "/api/subdivisions/" + encodeURIComponent(countryCode)
+        );
+
+        if (!response.ok) {
+            throw new Error("تعذر تحميل التقسيمات الإدارية.");
+        }
+
+        const data = await response.json();
+        const subdivisions = Array.isArray(data)
+            ? data
+            : (data.subdivisions || []);
+
+        select.replaceChildren();
+
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "-- اختر المحافظة أو الولاية --";
+        select.appendChild(option);
+
+        subdivisions.forEach(item => {
+            const name = item.name || item;
+            const code = item.code || item.id || name;
+
+            if (!name) return;
+
+            const subdivisionOption = document.createElement("option");
+            subdivisionOption.value = code;
+            subdivisionOption.textContent = name;
+            subdivisionOption.dataset.name = name;
+            select.appendChild(subdivisionOption);
+        });
+
+        select.disabled = false;
+
+        status.textContent = subdivisions.length
+            ? "اختر التقسيم الإداري، ثم اكتب المدينة أو المنطقة."
+            : "لا توجد تقسيمات متاحة لهذه الدولة. اكتب المحافظة أو المنطقة يدويًا.";
+
+    } catch (error) {
+        select.innerHTML = '<option value="">غير متاح - أدخل المنطقة يدويًا</option>';
+        status.textContent = error.message;
+    }
+}
+
+document.getElementById("country").addEventListener("change", function() {
+    loadSubdivisions(this.value);
+});
+
+// تحليل التربة
+async function analyzeSoil() {
+    const soil = document.getElementById("analysisSoil").value;
+    const drainage = document.getElementById("soilDrainage").value;
+    const ph = document.getElementById("soilPh").value.trim();
+    const ec = document.getElementById("soilEc").value.trim();
+    const location = document.getElementById("soilLocation").value.trim();
+
+    const resultBox = document.getElementById("soilAnalysisResult");
+    const button = document.getElementById("analyzeSoilButton");
+
+    if (!soil) {
+        alert("اختر نوع التربة أولاً.");
+        goToSoilStep(1);
+        return;
+    }
+
+    if (!drainage) {
+        alert("حدد حالة صرف المياه.");
+        return;
+    }
+
+    if (ph !== "" && (!Number.isFinite(Number(ph)) || Number(ph) < 0 || Number(ph) > 14)) {
+        alert("أدخل قيمة pH بين 0 و14 أو اتركها فارغة.");
+        return;
+    }
+
+    if (ec !== "" && (!Number.isFinite(Number(ec)) || Number(ec) < 0 || Number(ec) > 100)) {
+        alert("أدخل قيمة EC صحيحة أو اتركها فارغة.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "جاري تحليل البيانات...";
+
+    resultBox.style.display = "block";
+    resultBox.className = "result";
+    resultBox.textContent = "جاري إعداد التقييم المبدئي للتربة...";
+
+    try {
+        const result = await sendRequest("/analyze-soil", {
+            soil,
+            ph: ph === "" ? null : Number(ph),
+            ec: ec === "" ? null : Number(ec),
+            drainage,
+            location
+        });
+
+        resultBox.replaceChildren();
+
+        const title = document.createElement("h4");
+        title.textContent = "🧪 نتيجة التحليل المبدئي";
+        resultBox.appendChild(title);
+
+        addTextLine(resultBox, "نوع التربة: " + (result.soil_name || soil));
+
+        const findingsTitle = document.createElement("h4");
+        findingsTitle.textContent = "📋 الملاحظات والنتائج";
+        resultBox.appendChild(findingsTitle);
+
+        const findingsList = document.createElement("ul");
+        findingsList.className = "analysis-list";
+
+        (result.findings || []).forEach(text => {
+            const li = document.createElement("li");
+            li.textContent = text;
+            findingsList.appendChild(li);
+        });
+
+        resultBox.appendChild(findingsList);
+
+        const recommendationsTitle = document.createElement("h4");
+        recommendationsTitle.textContent = "🌱 توصيات مبدئية";
+        resultBox.appendChild(recommendationsTitle);
+
+        const recommendationsList = document.createElement("ul");
+        recommendationsList.className = "analysis-list";
+
+        (result.recommendations || []).forEach(text => {
+            const li = document.createElement("li");
+            li.textContent = text;
+            recommendationsList.appendChild(li);
+        });
+
+        resultBox.appendChild(recommendationsList);
+
+        const notice = document.createElement("div");
+        notice.className = "notice";
+        notice.textContent = result.notice || "";
+        resultBox.appendChild(notice);
+
+    } catch (error) {
+        showError("soilAnalysisResult", error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "🔍 حلّل التربة";
+    }
+}
+
+// المساعد الزراعي
+async function askAssistant() {
+    const question = document.getElementById("question").value.trim();
+
+    if (!question) {
+        alert("من فضلك اكتب سؤالك أولاً.");
+        return;
+    }
+
+    try {
+        const result = await sendRequest("/assistant", {question});
+        showResult("assistantResult", result.answer || "لا توجد إجابة.");
+    } catch (error) {
+        showError("assistantResult", error.message);
+    }
+}
+
+// عرض أصناف المحصول
+function displayVarieties(parent, varieties) {
+    const title = document.createElement("p");
+    title.textContent = "الأصناف المقترحة:";
+    parent.appendChild(title);
+
+    if (!Array.isArray(varieties) || varieties.length === 0) {
+        addTextLine(
+            parent,
+            "لا توجد أصناف محددة في قاعدة البيانات الحالية. راجع الأصناف المعتمدة محليًا."
+        );
+        return;
+    }
+
+    const list = document.createElement("ul");
+    list.className = "variety-list";
+
+    varieties.forEach(variety => {
+        const li = document.createElement("li");
+
+        if (typeof variety === "string") {
+            li.textContent = variety;
+        } else {
+            const name = variety.name_ar || variety.name || variety.variety_name || "صنف";
+            const details = variety.description || variety.note || "";
+            li.textContent = details ? name + " - " + details : name;
+        }
+
+        list.appendChild(li);
+    });
+
+    parent.appendChild(list);
+}
+
+// اقتراح المحاصيل والأصناف
+async function recommendCrops() {
+    const countrySelect = document.getElementById("country");
+    const subdivisionSelect = document.getElementById("subdivision");
+
+    const selectedSubdivision =
+        subdivisionSelect.options[subdivisionSelect.selectedIndex];
+
+    const data = {
+        country_code: countrySelect.value,
+        country: countrySelect.options[countrySelect.selectedIndex]?.text || "",
+        subdivision: selectedSubdivision?.dataset.name ||
+                     selectedSubdivision?.textContent || "",
+        region: document.getElementById("region").value.trim(),
+
+        soil: document.getElementById("soil").value,
+        season: document.getElementById("season").value,
+
+        water_type: document.getElementById("waterType").value,
+        water: document.getElementById("water").value,
+        water_level: document.getElementById("water").value
+    };
+
+    const resultBox = document.getElementById("recommendResult");
+    const button = document.getElementById("recommendButton");
+
+    if (!data.country_code) {
+        alert("اختر الدولة أولاً.");
+        return;
+    }
+
+    resultBox.style.display = "block";
+    resultBox.className = "result";
+    resultBox.textContent = "جاري تحليل البيانات واقتراح المحاصيل والأصناف...";
+
+    button.disabled = true;
+    button.textContent = "جاري الاقتراح...";
+
+    try {
+        const result = await sendRequest("/recommend", data);
+
+        resultBox.replaceChildren();
+
+        const title = document.createElement("h4");
+        title.textContent = "🌾 المحاصيل المقترحة:";
+        resultBox.appendChild(title);
+
+        addTextLine(
+            resultBox,
+            "الدولة: " + (result.country || data.country) +
+            " | المحافظة/الولاية: " + (result.subdivision || data.subdivision || "غير محددة") +
+            " | المنطقة: " + (result.region || data.region || "غير محددة")
+        );
+
+        addTextLine(
+            resultBox,
+            "التربة: " + (result.soil_name || data.soil) +
+            " | الموسم: " + (result.season_name || data.season) +
+            " | نوع المياه: " + (result.water_type_name || data.water_type) +
+            " | توفر المياه: " + (result.water_name || data.water)
+        );
+
+        if (Array.isArray(result.recommendations) && result.recommendations.length > 0) {
+            result.recommendations.forEach(crop => {
+                const item = document.createElement("div");
+                item.className = "crop-item";
+
+                const name = document.createElement("h4");
+                name.textContent = "🌱 " + (crop.name_ar || crop.name || "محصول");
+                item.appendChild(name);
+
+                if (crop.suitability || crop.score !== undefined) {
+                    const score = document.createElement("span");
+                    score.className = "score";
+                    score.textContent =
+                        (crop.suitability || "درجة الملاءمة") +
+                        (crop.score !== undefined ? " - " + crop.score + " نقطة" : "");
+                    item.appendChild(score);
+                }
+
+                if (crop.description) {
+                    addTextLine(item, "التعريف: " + crop.description);
+                }
+
+                if (crop.reason) {
+                    addTextLine(item, "سبب الترشيح: " + crop.reason);
+                }
+
+                if (crop.water_need) {
+                    addTextLine(item, "الاحتياج المائي: " + crop.water_need);
+                }
+
+                displayVarieties(item, crop.varieties || crop.varieties_list || []);
+
+                resultBox.appendChild(item);
+            });
+        } else {
+            addTextLine(resultBox, "لم يتم العثور على محاصيل مقترحة لهذه الاختيارات.");
+        }
+
+        const notesTitle = document.createElement("h4");
+        notesTitle.textContent = "📝 الملاحظات الزراعية:";
+        resultBox.appendChild(notesTitle);
+
+        addTextLine(resultBox, result.note || "راجع التوصيات مع الإرشاد الزراعي المحلي.");
+
+        const notice = document.createElement("div");
+        notice.className = "notice";
+        notice.textContent = result.notice || "هذه نتائج استرشادية وليست بديلًا عن تحليل التربة والمياه أو توصيات الجهات الزراعية الرسمية.";
+        resultBox.appendChild(notice);
+
+    } catch (error) {
+        showError("recommendResult", error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "🌱 اقترح المحاصيل والأصناف";
+    }
+}
+
+// حساب احتياجات الري
+async function calculateIrrigation() {
+    const area = Number(document.getElementById("area").value);
+    const water_mm = Number(document.getElementById("waterMm").value);
+
+    if (!Number.isFinite(area) || !Number.isFinite(water_mm) || area <= 0 || water_mm < 0) {
+        alert("أدخل مساحة وكمية مياه صحيحتين.");
+        return;
+    }
+
+    try {
+        const result = await sendRequest("/irrigation", {
+            area,
+            water_mm
+        });
+
+        showResult(
+            "irrigationResult",
+            "💧 كمية المياه التقديرية: " +
+            result.water_m3 +
+            " متر مكعب\n\n" +
+            (result.explanation || "")
+        );
+    } catch (error) {
+        showError("irrigationResult", error.message);
+    }
+}
+
+// تحميل الدول عند فتح الصفحة
+document.addEventListener("DOMContentLoaded", loadCountries);
+
+</script>
+</body>
+</html>
