@@ -17,7 +17,7 @@ from database import initialize_database, DATABASE
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY", "smartfarm-development-key-change-before-launch"
+    "SECRET_KEY", "local-development-key-only"
 )
 
 login_manager = LoginManager()
@@ -67,11 +67,70 @@ def load_user(user_id):
         connection.close()
 
 
-def get_default_farm(user_id, soil="clay", area=1):
+
+def get_default_farm(user_id, soil=None, area=None):
     connection = get_connection()
+
     try:
         farm = connection.execute(
             """SELECT id FROM farms
+               WHERE user_id = ? AND farm_name = ?
+               LIMIT 1""",
+            (user_id, "My Farm")
+        ).fetchone()
+
+        if farm:
+            farm_id = farm["id"]
+
+            updates = []
+            values = []
+
+            if soil is not None:
+                updates.append("soil_type = ?")
+                values.append(soil)
+
+            if area is not None:
+                updates.append("area_feddan = ?")
+                values.append(area)
+
+            if updates:
+                values.extend([farm_id, user_id])
+
+                connection.execute(
+                    f"""UPDATE farms
+                        SET {", ".join(updates)}
+                        WHERE id = ? AND user_id = ?""",
+                    values
+                )
+
+        else:
+            cursor = connection.execute(
+                """INSERT INTO farms
+                   (user_id, farm_name, area_feddan,
+                    soil_type, created_at)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (
+                    user_id,
+                    "My Farm",
+                    area if area is not None else 1,
+                    soil if soil is not None else "clay",
+                    datetime.now(timezone.utc).isoformat()
+                )
+            )
+
+            farm_id = cursor.lastrowid
+
+        connection.commit()
+        return farm_id
+
+    finally:
+        connection.close()
+
+def get_default_farm(user_id, soil=None, area=None):
+    connection = get_connection()
+    try:
+        farm = connection.execute(
+        """SELECT id FROM farms
                WHERE user_id = ? AND farm_name = ?
                LIMIT 1""",
             (user_id, "My Farm")
